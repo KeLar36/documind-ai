@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://ТВІЙ-БЕКЕНД.onrender.com/api/:path*"
+      "destination": "https://documind-ai-kkwp.onrender.com"
     },
     {
       "source": "/(.*)",
