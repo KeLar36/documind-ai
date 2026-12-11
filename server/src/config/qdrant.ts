@@ -3,6 +3,7 @@ import { env } from "./env";
 
 export const qdrantClient = new QdrantClient({
   url: env.QDRANT_URL,
+  ...(env.QDRANT_API_KEY ? { apiKey: env.QDRANT_API_KEY } : {}),
 });
 
 export const QDRANT_COLLECTION = "documind_chunks";
