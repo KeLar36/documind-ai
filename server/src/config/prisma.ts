@@ -7,9 +7,11 @@ const connectionString = process.env.DATABASE_URL?.replace(
   "$1",
 ).replace(/[?&]$/, "");
 
+const isProduction = process.env.NODE_ENV === "production";
+
 const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: isProduction ? { rejectUnauthorized: false } : false,
 });
 
 const adapter = new PrismaPg(pool);
