@@ -13,7 +13,7 @@ import { chunkText } from "../shared/utils/chunkText";
 import { generateEmbeddingsBatch } from "../shared/utils/embeddings";
 import { extractTextWithVisionOcr } from "../shared/utils/ocr";
 
-const BATCH_SIZE = 25;
+const BATCH_SIZE = 15;
 const MIN_CHARS_PER_PAGE = 60;
 
 function extractErrorMessage(error: unknown): string {
