@@ -12,7 +12,11 @@ export function UploadDocumentsDropzone({ workspaceId }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const { mutate: uploadFiles, isPending } = useUploadDocuments(workspaceId);
+  const {
+    mutate: uploadFiles,
+    isPending,
+    uploadProgress,
+  } = useUploadDocuments(workspaceId);
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -52,6 +56,8 @@ export function UploadDocumentsDropzone({ workspaceId }: Props) {
     e.target.value = "";
   };
 
+  const isWaitingForServer = isPending && uploadProgress >= 100;
+
   return (
     <div className="space-y-2">
       <div
@@ -66,7 +72,7 @@ export function UploadDocumentsDropzone({ workspaceId }: Props) {
           isDragging
             ? "border-purple-500 bg-purple-500/15"
             : "border-purple-500/40 bg-purple-950/20 hover:border-purple-400 hover:bg-purple-900/20"
-        } ${isPending ? "pointer-events-none opacity-60" : ""}`}
+        } ${isPending ? "pointer-events-none opacity-80" : ""}`}
       >
         <input
           ref={inputRef}
@@ -78,12 +84,29 @@ export function UploadDocumentsDropzone({ workspaceId }: Props) {
         />
 
         {isPending ? (
-          <>
+          <div className="w-full max-w-xs flex flex-col items-center">
             <Loader2 className="mb-2 h-8 w-8 animate-spin text-purple-400" />
             <p className="text-sm font-medium text-purple-200">
-              Відправляємо файли на сервер...
+              {isWaitingForServer
+                ? "Очікуємо відповідь сервера..."
+                : `Відправляємо файли: ${uploadProgress}%`}
             </p>
-          </>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-purple-950/80 border border-purple-500/20">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isWaitingForServer
+                    ? "w-full animate-pulse bg-fuchsia-400"
+                    : "bg-gradient-to-r from-purple-500 to-fuchsia-500"
+                }`}
+                style={{ width: `${Math.max(uploadProgress, 8)}%` }}
+              />
+            </div>
+            {isWaitingForServer && (
+              <p className="mt-1.5 text-[11px] text-zinc-400">
+                Сервер прокидається або реєструє документи у черзі...
+              </p>
+            )}
+          </div>
         ) : (
           <>
             <UploadCloud className="mb-2 h-8 w-8 text-purple-400" />

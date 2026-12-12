@@ -32,6 +32,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const skipNextFetchForSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
     const el = messagesContainerRef.current;
@@ -51,6 +52,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
           setActiveSessionId(list[0].id);
         } else {
           setActiveSessionId(null);
+          setLoadedSessionId(null);
           setMessages([]);
         }
       } catch (e) {
@@ -64,6 +66,12 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
 
   useEffect(() => {
     if (!activeSessionId) return;
+
+    if (skipNextFetchForSessionRef.current === activeSessionId) {
+      skipNextFetchForSessionRef.current = null;
+      return;
+    }
+
     let cancelled = false;
 
     (async () => {
@@ -99,6 +107,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
     if (isStreaming) return;
     try {
       const created = await chatApi.createSession(workspaceId);
+      skipNextFetchForSessionRef.current = created.id;
       setSessions((prev) => [created, ...prev]);
       setActiveSessionId(created.id);
       setLoadedSessionId(created.id);
@@ -122,6 +131,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
         setActiveSessionId(remaining[0].id);
       } else {
         setActiveSessionId(null);
+        setLoadedSessionId(null);
         setMessages([]);
       }
     } catch (err) {
@@ -200,6 +210,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
 
       if (!currentSessionId) {
         const created = await chatApi.createSession(workspaceId);
+        skipNextFetchForSessionRef.current = created.id;
         setSessions((prev) => [created, ...prev]);
         currentSessionId = created.id;
         setActiveSessionId(created.id);

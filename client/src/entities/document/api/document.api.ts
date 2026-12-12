@@ -12,6 +12,7 @@ export const documentApi = {
   async uploadMany(
     workspaceId: string,
     files: File[],
+    onProgress?: (percent: number) => void,
   ): Promise<DocumentItem[]> {
     const formData = new FormData();
     files.forEach((file) => {
@@ -23,6 +24,13 @@ export const documentApi = {
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (progressEvent) => {
+          if (!progressEvent.total || !onProgress) return;
+          const percent = Math.round(
+            (progressEvent.loaded * 100) / progressEvent.total,
+          );
+          onProgress(percent);
+        },
       },
     );
     return data.documents;
