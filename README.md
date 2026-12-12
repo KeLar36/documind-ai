@@ -183,7 +183,7 @@ documind-ai/
 │       ├── app.ts              # Express app setup & route mounting
 │       └── index.ts            # Server entry point & graceful bootstrap
 ├── docs/
-│   └── screenshots/            # UI screenshots for README
+│   └── screenshots/            # UI screenshots for READMEz
 └── docker-compose.yml          # Local Postgres, Redis, and Qdrant containers
 ```
 
