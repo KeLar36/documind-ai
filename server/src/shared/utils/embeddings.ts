@@ -1,24 +1,24 @@
-import { pipeline, FeatureExtractionPipeline } from "@xenova/transformers";
-
-const MODEL_NAME = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
-
-let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
-
-async function getExtractor(): Promise<FeatureExtractionPipeline> {
-  if (!extractorPromise) {
-    extractorPromise = pipeline("feature-extraction", MODEL_NAME, {
-      quantized: true,
-    });
-  }
-  return extractorPromise;
-}
+const HF_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2";
+const HF_API_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}/pipeline/feature-extraction`;
 
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const extractor = await getExtractor();
-  const output = await extractor(text, {
-    pooling: "mean",
-    normalize: true,
+  const response = await fetch(HF_API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.HF_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      inputs: text,
+      options: { wait_for_model: true },
+    }),
   });
 
-  return Array.from(output.data as Float32Array);
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`HF Embedding API error (${response.status}): ${err}`);
+  }
+
+  const data = await response.json();
+  return Array.isArray(data[0]) ? data[0] : data;
 }
