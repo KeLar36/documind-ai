@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Loader2 } from "lucide-react";
 import { chatApi } from "@/entities/chat/api/chatApi";
 import type {
@@ -16,6 +17,8 @@ interface WorkspaceChatProps {
 }
 
 export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
+  const queryClient = useQueryClient();
+
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -33,6 +36,11 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const skipNextFetchForSessionRef = useRef<string | null>(null);
+
+  const invalidateWorkspaceCounts = () => {
+    queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
+  };
 
   useEffect(() => {
     const el = messagesContainerRef.current;
@@ -113,6 +121,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
       setLoadedSessionId(created.id);
       setMessages([]);
       setError(null);
+      invalidateWorkspaceCounts();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -126,6 +135,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
       await chatApi.deleteSession(idToDelete);
       const remaining = sessions.filter((s) => s.id !== idToDelete);
       setSessions(remaining);
+      invalidateWorkspaceCounts();
 
       if (remaining.length > 0) {
         setActiveSessionId(remaining[0].id);
@@ -215,6 +225,7 @@ export function WorkspaceChat({ workspaceId }: WorkspaceChatProps) {
         currentSessionId = created.id;
         setActiveSessionId(created.id);
         setLoadedSessionId(created.id);
+        invalidateWorkspaceCounts();
       }
 
       const tempUserId = `user-${Date.now()}`;
