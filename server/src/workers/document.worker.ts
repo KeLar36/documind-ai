@@ -10,7 +10,7 @@ import {
   DocumentJobData,
 } from "../modules/documents/document.queue";
 import { chunkText } from "../shared/utils/chunkText";
-import { generateEmbedding } from "../shared/utils/embeddings";
+import { generateEmbeddingsBatch } from "../shared/utils/embeddings";
 import { extractTextWithVisionOcr } from "../shared/utils/ocr";
 
 const BATCH_SIZE = 25;
@@ -78,25 +78,19 @@ export function startDocumentWorker() {
 
         for (let start = 0; start < chunks.length; start += BATCH_SIZE) {
           const batchChunks = chunks.slice(start, start + BATCH_SIZE);
+          const batchVectors = await generateEmbeddingsBatch(batchChunks);
 
-          const points = [];
-          for (let i = 0; i < batchChunks.length; i++) {
-            const chunkIndex = start + i;
-            const rawVector = await generateEmbedding(batchChunks[i]);
-            const vector = Array.from(rawVector);
-
-            points.push({
-              id: randomUUID(),
-              vector,
-              payload: {
-                documentId,
-                workspaceId,
-                title,
-                chunkIndex,
-                text: batchChunks[i],
-              },
-            });
-          }
+          const points = batchChunks.map((text, i) => ({
+            id: randomUUID(),
+            vector: batchVectors[i],
+            payload: {
+              documentId,
+              workspaceId,
+              title,
+              chunkIndex: start + i,
+              text,
+            },
+          }));
 
           await qdrantClient.upsert(QDRANT_COLLECTION, {
             wait: true,
