@@ -17,7 +17,7 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(10),
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY обов’язковий"),
   OPENROUTER_API_KEY: z.string().min(1, "OPENROUTER_API_KEY обов’язковий"),
-  HF_API_KEY: z.string().min(1, "HF_API_KEY обов’язковий"),
+  GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY обов’язковий"),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,24 +1,36 @@
-const HF_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2";
-const HF_API_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}/pipeline/feature-extraction`;
+const GEMINI_EMBEDDING_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent";
+
+function normalizeVector(vec: number[]): number[] {
+  const norm = Math.sqrt(vec.reduce((sum, val) => sum + val * val, 0));
+  return norm === 0 ? vec : vec.map((val) => val / norm);
+}
 
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const response = await fetch(HF_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.HF_API_KEY}`,
-      "Content-Type": "application/json",
+  const response = await fetch(
+    `${GEMINI_EMBEDDING_URL}?key=${process.env.GEMINI_API_KEY}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "models/gemini-embedding-001",
+        content: {
+          parts: [{ text }],
+        },
+        outputDimensionality: 384,
+      }),
     },
-    body: JSON.stringify({
-      inputs: text,
-      options: { wait_for_model: true },
-    }),
-  });
+  );
 
   if (!response.ok) {
     const err = await response.text();
-    throw new Error(`HF Embedding API error (${response.status}): ${err}`);
+    throw new Error(`Gemini Embedding API error (${response.status}): ${err}`);
   }
 
   const data = await response.json();
-  return Array.isArray(data[0]) ? data[0] : data;
+  const values: number[] = data.embedding.values;
+
+  return normalizeVector(values);
 }
