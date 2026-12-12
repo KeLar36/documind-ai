@@ -1,24 +1,22 @@
-const GEMINI_EMBEDDING_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent";
+const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
+const EMBEDDING_MODEL = "models/gemini-embedding-001";
 
 function normalizeVector(vec: number[]): number[] {
   const norm = Math.sqrt(vec.reduce((sum, val) => sum + val * val, 0));
   return norm === 0 ? vec : vec.map((val) => val / norm);
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function generateEmbedding(text: string): Promise<number[]> {
   const response = await fetch(
-    `${GEMINI_EMBEDDING_URL}?key=${process.env.GEMINI_API_KEY}`,
+    `${GEMINI_BASE_URL}/${EMBEDDING_MODEL}:embedContent?key=${process.env.GEMINI_API_KEY}`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "models/gemini-embedding-001",
-        content: {
-          parts: [{ text }],
-        },
+        model: EMBEDDING_MODEL,
+        content: { parts: [{ text }] },
         outputDimensionality: 384,
       }),
     },
@@ -30,7 +28,50 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   }
 
   const data = await response.json();
-  const values: number[] = data.embedding.values;
+  return normalizeVector(data.embedding.values);
+}
 
-  return normalizeVector(values);
+export async function generateEmbeddingsBatch(
+  texts: string[],
+): Promise<number[][]> {
+  const BATCH_SIZE = 50;
+  const allEmbeddings: number[][] = [];
+
+  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+    const batch = texts.slice(i, i + BATCH_SIZE);
+
+    const response = await fetch(
+      `${GEMINI_BASE_URL}/${EMBEDDING_MODEL}:batchEmbedContents?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requests: batch.map((text) => ({
+            model: EMBEDDING_MODEL,
+            content: { parts: [{ text }] },
+            outputDimensionality: 384,
+          })),
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(
+        `Gemini Batch Embedding API error (${response.status}): ${err}`,
+      );
+    }
+
+    const data = await response.json();
+    const vectors = data.embeddings.map((item: { values: number[] }) =>
+      normalizeVector(item.values),
+    );
+    allEmbeddings.push(...vectors);
+
+    if (i + BATCH_SIZE < texts.length) {
+      await sleep(1000);
+    }
+  }
+
+  return allEmbeddings;
 }
