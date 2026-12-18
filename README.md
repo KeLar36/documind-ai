@@ -2,7 +2,7 @@
 
 **DocuMind AI** is a full-stack Retrieval-Augmented Generation (RAG) document analysis workspace that enables users to organize isolated knowledge bases, ingest PDF documents via an asynchronous queue pipeline, and query their content with real-time streamed AI responses grounded in verifiable source citations.
 
-🔗 **Live Demo:** [documind-ai-sooty.vercel.app](https://documind-ai-sooty.vercel.app)  
+🔗 **Live Demo:** [documind-ai-sooty.vercel.app](https://documind-ai-sooty.vercel.app)
 
 ---
 
